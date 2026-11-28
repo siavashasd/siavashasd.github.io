@@ -1,11 +1,704 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+import { getCollection, render } from "astro:content"
+import "../styles/global.css"
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const works = (await getCollection("works")).sort(
+  (a, b) => a.data.order - b.data.order,
+)
+const writings = (await getCollection("writings")).sort(
+  (a, b) => +b.data.date - +a.data.date,
+)
+const lab = (await getCollection("lab")).sort(
+  (a, b) => +b.data.date - +a.data.date,
+)
+
+const worksR = await Promise.all(
+  works.map(async (w) => ({
+    ...w,
+    Content: (await render(w)).Content,
+  })),
+)
+const writingsR = await Promise.all(
+  writings.map(async (p) => ({
+    ...p,
+    Content: (await render(p)).Content,
+  })),
+)
+const labR = await Promise.all(
+  lab.map(async (l) => ({
+    ...l,
+    Content: (await render(l)).Content,
+  })),
+)
+
+const cards = ["info", "works", "writings", "lab"] as const
 ---
 
-<Layout>
-	<Welcome />
-</Layout>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Siavash Asadi</title>
+    <meta name="description" content="Portfolio, writings, and lab notes." />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◍</text></svg>"
+    />
+  </head>
+  <body>
+    <main class="stage">
+      <div
+        class="carousel"
+        id="carousel"
+        tabindex="0"
+        role="region"
+        aria-label="Portfolio carousel"
+      >
+        {cards.map((key, i) => (
+          <article class="card" data-index={i} data-key={key}>
+            {key === "info" && (
+              <div class="card-inner info">
+                <div class="info-photo" aria-hidden="true"></div>
+                <div>
+                  <h1 class="info-name">Siavash Asadi</h1>
+                  <p class="info-role">Designer · Engineer · Curious human</p>
+                </div>
+                <ul class="info-links">
+                  <li>
+                    <a href="mailto:hi@example.com">Email</a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://github.com/siavashasd"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      GitHub
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#" target="_blank" rel="noopener">
+                      LinkedIn
+                    </a>
+                  </li>
+                </ul>
+                <div class="info-history">
+                  <h2>History</h2>
+                  <ul>
+                    <li>
+                      <strong>Independent designer &amp; engineer</strong>
+                      <br />
+                      <span>2023 — present · Freelance</span>
+                    </li>
+                    <li>
+                      <strong>Product designer</strong>
+                      <br />
+                      <span>2020 — 2023 · Studio</span>
+                    </li>
+                    <li>
+                      <strong>Front-end developer</strong>
+                      <br />
+                      <span>2018 — 2020 · Agency</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {key === "works" && (
+              <div class="card-inner">
+                <header class="card-header">
+                  <h2>Works</h2>
+                  <p class="card-sub">Selected case studies</p>
+                </header>
+                <div class="works-grid">
+                  {worksR.map((w) => (
+                    <button
+                      class="work-tile"
+                      data-detail-id={`work-${w.id}`}
+                      aria-label={`Open ${w.data.title}`}
+                    >
+                      <img
+                        class="work-thumb"
+                        src={w.data.thumbnail}
+                        alt=""
+                        loading="lazy"
+                      />
+                      <span class="work-icon">{w.data.brand}</span>
+                    </button>
+                  ))}
+                </div>
+                {worksR.map((w) => (
+                  <template id={`work-${w.id}`}>
+                    <div class="detail-body">
+                      <h2>{w.data.title}</h2>
+                      <div class="prose">
+                        <w.Content />
+                      </div>
+                    </div>
+                  </template>
+                ))}
+              </div>
+            )}
+
+            {key === "writings" && (
+              <div class="card-inner">
+                <header class="card-header">
+                  <h2>Writings</h2>
+                  <p class="card-sub">Notes and essays</p>
+                </header>
+                <ul class="writing-list">
+                  {writingsR.map((p) => (
+                    <li>
+                      <button
+                        class="writing-item"
+                        data-detail-id={`post-${p.id}`}
+                      >
+                        <span class="writing-title">{p.data.title}</span>
+                        <time
+                          class="writing-date"
+                          datetime={p.data.date.toISOString()}
+                        >
+                          {p.data.date.toLocaleDateString("en-US", {
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </time>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {writingsR.map((p) => (
+                  <template id={`post-${p.id}`}>
+                    <div class="detail-body">
+                      <h2>{p.data.title}</h2>
+                      <div class="prose">
+                        <p.Content />
+                      </div>
+                    </div>
+                  </template>
+                ))}
+              </div>
+            )}
+
+            {key === "lab" && (
+              <div class="card-inner">
+                <header class="card-header">
+                  <h2>Lab</h2>
+                  <p class="card-sub">Experiments, photos, notes</p>
+                </header>
+                <div class="lab-grid">
+                  {labR.map((l) => (
+                    <button
+                      class="lab-item"
+                      style={`--aspect: ${l.data.aspect}`}
+                      data-detail-id={`lab-${l.id}`}
+                      aria-label={`Open ${l.data.title}`}
+                    >
+                      {l.data.type === "photo" && l.data.media && (
+                        <img src={l.data.media} alt="" loading="lazy" />
+                      )}
+                      {l.data.type === "video" && l.data.media && (
+                        <video
+                          src={l.data.media}
+                          muted
+                          playsinline
+                          preload="metadata"
+                        />
+                      )}
+                      {l.data.type === "note" && (
+                        <span class="lab-note">{l.data.title}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+                {labR.map((l) => (
+                  <template id={`lab-${l.id}`}>
+                    <div class="detail-body">
+                      <h2>{l.data.title}</h2>
+                      {l.data.description && (
+                        <p class="card-sub">{l.data.description}</p>
+                      )}
+                      {l.data.type === "photo" && l.data.media && (
+                        <img
+                          class="detail-media"
+                          src={l.data.media}
+                          alt={l.data.title}
+                        />
+                      )}
+                      {l.data.type === "video" && l.data.media && (
+                        <video
+                          class="detail-media"
+                          src={l.data.media}
+                          controls
+                          playsinline
+                        />
+                      )}
+                      {l.data.type === "note" && (
+                        <div class="prose">
+                          <l.Content />
+                        </div>
+                      )}
+                    </div>
+                  </template>
+                ))}
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    </main>
+
+    <div class="detail" id="detail" aria-hidden="true">
+      <div class="detail-backdrop" id="detail-backdrop"></div>
+      <div class="detail-card" id="detail-card">
+        <button class="detail-back" id="detail-back" aria-label="Close">
+          ←
+        </button>
+        <div class="detail-content" id="detail-content"></div>
+      </div>
+    </div>
+
+    <script>
+      const carousel = document.getElementById("carousel") as HTMLElement
+      const cards = Array.from(carousel.querySelectorAll<HTMLElement>(".card"))
+      const N = cards.length
+
+      // ------- User knobs (unchanged) -------
+      const LERP = 0.16
+      const COMMIT_RATIO = 0.16
+      const DRAG_THRESHOLD = 8
+      const RAPID_CLICK_MS = 200
+      const BOOP_VOLUME = 0.4
+
+      // ------- Parallax knobs -------
+      const PULL_K = 480 // pull px per unit |norm| beyond 1
+      const PULL_MAX = 360 // hard cap on pull
+      const SPEED_NORM = 0 // px/frame for full-speed pull
+
+      // ------- Boop -------
+      let audioCtx: AudioContext | null = null
+      function playBoop() {
+        try {
+          if (!audioCtx) audioCtx = new AudioContext()
+          if (audioCtx.state === "suspended") audioCtx.resume()
+          const t = audioCtx.currentTime
+          const osc = audioCtx.createOscillator()
+          const gain = audioCtx.createGain()
+          osc.type = "sine"
+          osc.frequency.setValueAtTime(660, t)
+          osc.frequency.exponentialRampToValueAtTime(220, t + 0.08)
+          gain.gain.setValueAtTime(0.0001, t)
+          gain.gain.exponentialRampToValueAtTime(BOOP_VOLUME, t + 0.004)
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14)
+          osc.connect(gain)
+          gain.connect(audioCtx.destination)
+          osc.start(t)
+          osc.stop(t + 0.15)
+        } catch {}
+      }
+
+      // ------- Geometry -------
+      function cardTargetLeft(card: HTMLElement): number {
+        return card.offsetLeft - (carousel.clientWidth - card.offsetWidth) / 2
+      }
+
+      function nearestIndex(): number {
+        const center = carousel.scrollLeft + carousel.clientWidth / 2
+        let best = 0
+        let bestDist = Infinity
+        cards.forEach((c, i) => {
+          const cc = c.offsetLeft + c.offsetWidth / 2
+          const d = Math.abs(cc - center)
+          if (d < bestDist) {
+            bestDist = d
+            best = i
+          }
+        })
+        return best
+      }
+
+      // ------- Lerp animation -------
+      let targetIndex = 0
+      let rafId = 0
+      let lastFrameTime = 0
+
+      function stepAnim(now: number) {
+        const dt = lastFrameTime
+          ? Math.min(3, (now - lastFrameTime) / 16.667)
+          : 1
+        lastFrameTime = now
+
+        const targetLeft = cardTargetLeft(cards[targetIndex])
+        const cur = carousel.scrollLeft
+        const diff = targetLeft - cur
+
+        if (Math.abs(diff) < 0.5) {
+          carousel.scrollLeft = targetLeft
+          carousel.style.scrollSnapType = ""
+          rafId = 0
+          lastFrameTime = 0
+          return
+        }
+
+        const factor = 1 - Math.pow(1 - LERP, dt)
+        carousel.scrollLeft = cur + diff * factor
+        rafId = requestAnimationFrame(stepAnim)
+      }
+
+      function startAnim() {
+        if (rafId) return
+        carousel.style.scrollSnapType = "none"
+        lastFrameTime = 0
+        rafId = requestAnimationFrame(stepAnim)
+      }
+
+      function stopAnim() {
+        if (rafId) cancelAnimationFrame(rafId)
+        carousel.style.scrollSnapType = ""
+        rafId = 0
+        lastFrameTime = 0
+      }
+
+      // Boops on every explicit input (so 4 presses = 4 boops, even if clamped)
+      function goToIndex(i: number) {
+        const clamped = Math.max(0, Math.min(N - 1, i))
+        targetIndex = clamped
+        playBoop()
+        startAnim()
+      }
+
+      // ------- Parallax: pull-toward-center for |norm| > 1 -------
+      let lastScrollLeft = carousel.scrollLeft
+      let parallaxRafId = 0
+
+      function updateParallax() {
+        const scrollLeft = carousel.scrollLeft
+        const velocity = scrollLeft - lastScrollLeft
+        lastScrollLeft = scrollLeft
+
+        const speed = Math.min(1, Math.abs(velocity) / SPEED_NORM)
+
+        const cardW = cards[0]?.offsetWidth || 1
+        const viewportCenter = scrollLeft + carousel.clientWidth / 2
+
+        cards.forEach((card) => {
+          const cardCenter = card.offsetLeft + card.offsetWidth / 2
+          const norm = (cardCenter - viewportCenter) / cardW
+          const absN = Math.abs(norm)
+
+          let tx = 0
+          if (absN > 1) {
+            const pull = Math.min((absN - 1) * PULL_K, PULL_MAX)
+            tx = -Math.sign(norm) * pull * speed
+          }
+
+          // Active highest (norm~0), decreasing with |norm|
+          const z = Math.max(1, 100 - Math.round(absN * 25))
+
+          card.style.translate = tx === 0 ? "" : `${tx}px 0`
+          card.style.zIndex = String(z)
+        })
+
+        parallaxRafId = requestAnimationFrame(updateParallax)
+      }
+
+      if (!parallaxRafId) parallaxRafId = requestAnimationFrame(updateParallax)
+
+      // ------- Keyboard -------
+      window.addEventListener("keydown", (e) => {
+        if (document.body.classList.contains("detail-open")) return
+        if (e.key === "ArrowRight") {
+          e.preventDefault()
+          goToIndex(targetIndex + 1)
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault()
+          goToIndex(targetIndex - 1)
+        }
+      })
+
+      // ------- Pointer drag -------
+      let pointerDown = false
+      let moved = false
+      let clickSuppressed = false
+      let downX = 0
+      let downY = 0
+      let downScroll = 0
+      let downIndex = 0
+      let activePointerId: number | null = null
+
+      carousel.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") return
+        if (e.button !== 0) return
+        pointerDown = true
+        moved = false
+        downX = e.clientX
+        downY = e.clientY
+        downScroll = carousel.scrollLeft
+        downIndex = targetIndex
+        activePointerId = e.pointerId
+      })
+
+      carousel.addEventListener("pointermove", (e) => {
+        if (!pointerDown || e.pointerId !== activePointerId) return
+        const dx = e.clientX - downX
+        const dy = e.clientY - downY
+
+        if (!moved) {
+          if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD)
+            return
+          if (Math.abs(dy) > Math.abs(dx)) {
+            pointerDown = false
+            activePointerId = null
+            return
+          }
+          moved = true
+          stopAnim()
+          targetIndex = nearestIndex()
+          downIndex = targetIndex
+          downScroll = carousel.scrollLeft
+          downX = e.clientX
+          downY = e.clientY
+          carousel.setPointerCapture(e.pointerId)
+          carousel.classList.add("is-dragging")
+          document.body.style.userSelect = "none"
+        }
+
+        carousel.scrollLeft = downScroll - dx
+      })
+
+      function endDrag(e: PointerEvent) {
+        if (!pointerDown) return
+        const wasDrag = moved
+        pointerDown = false
+        activePointerId = null
+        document.body.style.userSelect = ""
+        if (carousel.hasPointerCapture(e.pointerId)) {
+          carousel.releasePointerCapture(e.pointerId)
+        }
+        if (!wasDrag) {
+          moved = false
+          return
+        }
+        moved = false
+        clickSuppressed = true
+        setTimeout(() => {
+          clickSuppressed = false
+        }, 120)
+
+        const dx = e.clientX - downX
+        const cardW = cards[0]?.offsetWidth || 1
+        const dragFrac = -dx / cardW
+
+        let target = downIndex
+        if (Math.abs(dragFrac) > COMMIT_RATIO) {
+          target = downIndex + Math.sign(dragFrac)
+        }
+
+        carousel.classList.remove("is-dragging")
+        goToIndex(target)
+      }
+
+      carousel.addEventListener("pointerup", endDrag)
+      carousel.addEventListener("pointercancel", endDrag)
+
+      carousel.addEventListener(
+        "click",
+        (e) => {
+          if (clickSuppressed) {
+            e.stopPropagation()
+            e.preventDefault()
+          }
+        },
+        true,
+      )
+
+      // ------- Click to navigate -------
+      let lastClickTime = 0
+      let lastDirection = 1
+
+      carousel.addEventListener("click", (e) => {
+        if (clickSuppressed) return
+        const target = e.target as HTMLElement
+        if (target.closest("[data-detail-id], a, button")) return
+        const card = target.closest(".card") as HTMLElement | null
+        if (!card) return
+        const idx = cards.indexOf(card)
+        if (idx === -1) return
+
+        const now = performance.now()
+        const isRapid =
+          lastClickTime > 0 && now - lastClickTime < RAPID_CLICK_MS
+        lastClickTime = now
+
+        let dir: number
+        if (isRapid) dir = lastDirection
+        else if (idx > targetIndex) dir = 1
+        else if (idx < targetIndex) dir = -1
+        else dir = 1 // click on active card → advance
+
+        lastDirection = dir
+        goToIndex(targetIndex + dir)
+      })
+
+      // Keep in sync after resize
+      window.addEventListener("resize", () => {
+        stopAnim()
+        carousel.scrollLeft = cardTargetLeft(cards[targetIndex])
+      })
+
+      // ============================================================
+      // Detail overlay (FLIP) — unchanged
+      // ============================================================
+
+      const detail = document.getElementById("detail") as HTMLElement
+      const detailCard = document.getElementById("detail-card") as HTMLElement
+      const detailContent = document.getElementById(
+        "detail-content",
+      ) as HTMLElement
+      const detailBack = document.getElementById("detail-back") as HTMLElement
+      const detailBackdrop = document.getElementById(
+        "detail-backdrop",
+      ) as HTMLElement
+      const body = document.body
+
+      type Rect = { x: number; y: number; w: number; h: number }
+      function rectOf(el: Element): Rect {
+        const r = el.getBoundingClientRect()
+        return { x: r.left, y: r.top, w: r.width, h: r.height }
+      }
+      function applyRect(el: HTMLElement, r: Rect) {
+        el.style.left = `${r.x}px`
+        el.style.top = `${r.y}px`
+        el.style.width = `${r.w}px`
+        el.style.height = `${r.h}px`
+      }
+      function expandedRect(): Rect {
+        const pad = window.innerWidth < 720 ? 12 : 24
+        const stageW = Math.min(1680, window.innerWidth)
+        const offsetX = (window.innerWidth - stageW) / 2
+        return {
+          x: offsetX + pad,
+          y: pad,
+          w: stageW - pad * 2,
+          h: window.innerHeight - pad * 2,
+        }
+      }
+
+      const FLIP_MS = 460
+      const EASE = "cubic-bezier(0.5,0,0,1)"
+      let lastOrigin: Rect | null = null
+      let open = false
+
+      async function openDetail(btn: HTMLElement, id: string) {
+        const tpl = document.getElementById(id) as HTMLTemplateElement | null
+        if (!tpl || open) return
+        const parentCard = btn.closest(".card") as HTMLElement | null
+        const theme = parentCard
+          ? {
+              bg:
+                getComputedStyle(parentCard)
+                  .getPropertyValue("--card-bg")
+                  .trim() || "#17171d",
+              fg:
+                getComputedStyle(parentCard)
+                  .getPropertyValue("--card-fg")
+                  .trim() || "#f5f5f7",
+            }
+          : { bg: "#17171d", fg: "#f5f5f7" }
+        detail.style.setProperty("--detail-bg", theme.bg)
+        detail.style.setProperty("--detail-fg", theme.fg)
+        detailContent.replaceChildren(tpl.content.cloneNode(true))
+        detailContent.scrollTop = 0
+        const originRect = rectOf(btn)
+        lastOrigin = originRect
+        detail.classList.add("is-animating", "is-open")
+        detail.setAttribute("aria-hidden", "false")
+        body.classList.add("detail-open")
+        applyRect(detailCard, originRect)
+        detailCard.style.transition = "none"
+        void detailCard.offsetWidth
+        const target = expandedRect()
+        detailCard.style.transition = `all ${FLIP_MS}ms ${EASE}`
+        applyRect(detailCard, target)
+        open = true
+        history.pushState({ detail: id }, "")
+        await new Promise<void>((res) => {
+          const done = () => {
+            detailCard.removeEventListener("transitionend", done)
+            res()
+          }
+          detailCard.addEventListener("transitionend", done)
+          setTimeout(done, FLIP_MS + 60)
+        })
+        detail.classList.remove("is-animating")
+      }
+
+      async function closeDetail() {
+        if (!open) return
+        const origin = lastOrigin
+        if (!origin) {
+          detail.classList.remove("is-open")
+          detail.setAttribute("aria-hidden", "true")
+          body.classList.remove("detail-open")
+          open = false
+          return
+        }
+        detail.classList.add("is-animating")
+        const target = expandedRect()
+        applyRect(detailCard, target)
+        detailCard.style.transition = "none"
+        void detailCard.offsetWidth
+        detailCard.style.transition = `all ${FLIP_MS}ms ${EASE}`
+        applyRect(detailCard, origin)
+        detailBackdrop.style.transition = "opacity 0.35s ease"
+        detailBackdrop.style.opacity = "0"
+        await new Promise<void>((res) => {
+          const done = () => {
+            detailCard.removeEventListener("transitionend", done)
+            res()
+          }
+          detailCard.addEventListener("transitionend", done)
+          setTimeout(done, FLIP_MS + 60)
+        })
+        detail.classList.remove("is-open", "is-animating")
+        detail.setAttribute("aria-hidden", "true")
+        body.classList.remove("detail-open")
+        detailContent.replaceChildren()
+        detailCard.style.cssText = ""
+        detailBackdrop.style.cssText = ""
+        detailCard.style.background = "var(--detail-bg, #17171d)"
+        detailCard.style.color = "var(--detail-fg, #f5f5f7)"
+        open = false
+        lastOrigin = null
+      }
+
+      document
+        .querySelectorAll<HTMLElement>("[data-detail-id]")
+        .forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation()
+            openDetail(btn, btn.dataset.detailId!)
+          })
+        })
+      detailBack.addEventListener("click", () => {
+        if (history.state?.detail) history.back()
+        else closeDetail()
+      })
+      detailBackdrop.addEventListener("click", () => {
+        if (history.state?.detail) history.back()
+        else closeDetail()
+      })
+      window.addEventListener("popstate", () => {
+        if (open) closeDetail()
+      })
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && open) {
+          if (history.state?.detail) history.back()
+          else closeDetail()
+        }
+      })
+    </script>
+  </body>
+</html>

@@ -1,0 +1,457 @@
+:root {
+  --page-bg: oklch(95.5% 0 0);
+  --container-w: min(1680px, 100vw);
+  --card-ratio: 0.5625;
+  --card-radius: 8px;
+  --card-pad-y: 64px;
+  --card-max-vw: calc(var(--container-w) * 0.88);
+  --anti-scale: 0.75;
+
+  --card-h: min(
+    calc(100vh - 2 * var(--card-pad-y)),
+    calc(var(--card-max-vw) / var(--card-ratio))
+  );
+  --card-w: calc(var(--card-h) * var(--card-ratio));
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #fff;
+  color: #1a1a1a;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+img,
+video {
+  user-select: none;
+  -webkit-user-drag: none;
+  max-width: 100%;
+  display: block;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* -------- Stage -------- */
+
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--page-bg);
+}
+
+/* -------- Carousel: native scroll-snap -------- */
+
+.carousel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+
+  gap: max(48px, calc(var(--container-w) / 2 - 0.95 * var(--card-w)));
+
+  padding-inline: calc(var(--container-w) / 2 - var(--card-w) / 2);
+}
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+.carousel.is-dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  cursor: grabbing;
+}
+
+/* -------- Cards -------- */
+
+.card {
+  flex: 0 0 auto;
+  position: relative;
+  width: var(--card-w);
+  height: var(--card-h);
+  background: var(--card-bg);
+  color: var(--card-fg);
+  border-radius: var(--card-radius);
+  overflow: hidden;
+  transform-origin: center center;
+
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+
+  box-shadow:
+    0 2px 5px oklch(0% 0 0 / 0.06),
+    0 10px 24px oklch(0% 0 0 / 0.07),
+    0 0 0 1px oklch(0% 0 0 / 0.03);
+
+  /* Scroll-driven scale: 0.75 at peek, 1 at center, 0.75 leaving. */
+  animation: card-scale linear both;
+  animation-timeline: view(x);
+
+  will-change: transform;
+}
+
+/* Hold 0.75 at the peek positions (10% / 90%), peak to 1 at center (50%). */
+@keyframes card-scale {
+  0%,
+  10% {
+    transform: scale(0.75);
+  }
+  50% {
+    transform: scale(1);
+  }
+  90%,
+  100% {
+    transform: scale(0.75);
+  }
+}
+
+.card[data-key="info"] {
+  --card-bg: #0e6948;
+  --card-fg: #e7ffef;
+}
+.card[data-key="works"] {
+  --card-bg: #1c39b8;
+  --card-fg: #ecffff;
+}
+.card[data-key="writings"] {
+  --card-bg: #f1c30b;
+  --card-fg: #160100;
+}
+.card[data-key="lab"] {
+  --card-bg: #ef691a;
+  --card-fg: #220813;
+}
+
+.card-inner {
+  width: 100%;
+  height: 100%;
+  padding: 24px 20px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.card-header h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+.card-sub {
+  margin: 0 0 20px;
+  color: color-mix(in oklch, var(--card-fg) 65%, var(--card-bg));
+  font-size: 13px;
+}
+
+/* -------- Info -------- */
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.info-photo {
+  width: 96px;
+  height: 96px;
+  background: radial-gradient(
+    circle at 30% 30%,
+    color-mix(in oklch, var(--card-fg) 30%, var(--card-bg)),
+    color-mix(in oklch, var(--card-fg) 12%, var(--card-bg))
+  );
+  border: 1px solid color-mix(in oklch, var(--card-fg) 25%, var(--card-bg));
+  border-radius: 50%;
+}
+.info-name {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+.info-role {
+  margin: 0;
+  color: color-mix(in oklch, var(--card-fg) 65%, var(--card-bg));
+  font-size: 14px;
+}
+.info-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 14px;
+}
+.info-links a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.info-history h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: color-mix(in oklch, var(--card-fg) 55%, var(--card-bg));
+  margin: 16px 0 8px;
+}
+.info-history ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.info-history li strong {
+  font-weight: 600;
+}
+.info-history li span {
+  color: color-mix(in oklch, var(--card-fg) 60%, var(--card-bg));
+  font-size: 12px;
+}
+
+/* -------- Works -------- */
+
+.works-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.work-tile {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  padding: 0;
+  background: color-mix(in oklch, var(--card-fg) 12%, var(--card-bg));
+  border-radius: 6px;
+  transition: transform 0.25s ease;
+}
+.work-tile:hover {
+  transform: translateY(-2px);
+}
+.work-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  mix-blend-mode: luminosity;
+}
+.work-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 28px;
+  color: var(--card-fg);
+}
+
+/* -------- Writings -------- */
+
+.writing-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.writing-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 0;
+  text-align: left;
+  border-bottom: 1px solid
+    color-mix(in oklch, var(--card-fg) 22%, var(--card-bg));
+  transition: opacity 0.2s ease;
+}
+.writing-item:hover {
+  opacity: 0.75;
+}
+.writing-title {
+  font-size: 16px;
+}
+.writing-date {
+  color: color-mix(in oklch, var(--card-fg) 55%, var(--card-bg));
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* -------- Lab -------- */
+
+.lab-grid {
+  columns: 2;
+  column-gap: 10px;
+}
+.lab-item {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--aspect, 1);
+  overflow: hidden;
+  background: color-mix(in oklch, var(--card-fg) 12%, var(--card-bg));
+  border-radius: 6px;
+  margin-bottom: 10px;
+  break-inside: avoid;
+  padding: 0;
+  transition: transform 0.25s ease;
+}
+.lab-item:hover {
+  transform: scale(1.015);
+}
+.lab-item img,
+.lab-item video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.lab-note {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* -------- Detail (FLIP expansion) -------- */
+
+.detail {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  background: transparent;
+}
+.detail.is-open {
+  display: block;
+}
+
+.detail-backdrop {
+  position: absolute;
+  inset: 0;
+  background: oklch(95.5% 0 0 / 0.55);
+  backdrop-filter: blur(18px) saturate(140%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.detail.is-open .detail-backdrop {
+  opacity: 1;
+}
+
+.detail-card {
+  position: absolute;
+  background: var(--detail-bg, #17171d);
+  color: var(--detail-fg, #f5f5f7);
+  border-radius: var(--card-radius);
+  overflow: auto;
+  will-change: transform, width, height, left, top;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--detail-bg) 30%, transparent),
+    0 24px 80px -40px color-mix(in oklch, var(--detail-bg) 70%, transparent);
+}
+
+.detail.is-animating .detail-card {
+  pointer-events: none;
+}
+.detail.is-animating {
+  user-select: none;
+}
+
+.detail-back {
+  position: sticky;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in oklch, currentColor 14%, transparent);
+  border: 1px solid color-mix(in oklch, currentColor 28%, transparent);
+  color: inherit;
+  font-size: 16px;
+}
+
+.detail-content {
+  padding: 8px 32px 32px;
+}
+.detail-content h2 {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  margin: 12px 0 16px;
+}
+.detail-content .prose {
+  font-size: 15px;
+  line-height: 1.7;
+  max-width: 65ch;
+}
+.detail-content .prose a {
+  text-decoration: underline;
+}
+.detail-media {
+  width: 100%;
+  border-radius: var(--card-radius);
+  margin-top: 16px;
+}
+
+/* -------- Responsive -------- */
+
+@media (max-width: 720px) {
+  :root {
+    --card-pad-y: 32px;
+    --card-max-vw: calc(var(--container-w) * 0.92);
+  }
+  .card-inner {
+    padding: 20px 16px;
+  }
+  .detail-content {
+    padding: 8px 20px 24px;
+  }
+  .works-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .lab-grid {
+    columns: 1;
+  }
+}
